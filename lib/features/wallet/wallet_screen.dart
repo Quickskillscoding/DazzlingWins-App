@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/app_state.dart';
+import '../../core/live.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart';
@@ -30,6 +33,7 @@ class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClie
   /// claim, deposit or add score elsewhere would otherwise leave the history out of date.
   String _balances = '';
   bool _reloading = false;
+  StreamSubscription<String>? _live;
 
   String _balanceKey() {
     final s = AppState.instance;
@@ -41,12 +45,17 @@ class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClie
     super.initState();
     _balances = _balanceKey();
     AppState.instance.addListener(_onWalletChanged);
+    // A request sent / approved / rejected anywhere shows in the history at once.
+    _live = LiveSignals.instance.events.listen((e) {
+      if (e == 'request-changed') _reloadHistory();
+    });
     _load();
   }
 
   @override
   void dispose() {
     AppState.instance.removeListener(_onWalletChanged);
+    _live?.cancel();
     super.dispose();
   }
 

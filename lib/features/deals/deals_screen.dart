@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api.dart';
 import '../../core/app_state.dart';
+import '../../core/live.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart';
@@ -60,11 +61,15 @@ class _DealsScreenState extends State<DealsScreen> with WidgetsBindingObserver {
   bool _loading = false;
   bool _foreground = true;
   Timer? _timer;
+  StreamSubscription<String>? _live;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _live = LiveSignals.instance.events.listen((_) {
+      if (_busy == null) _load(quiet: true);
+    });
     _load();
     _timer = Timer.periodic(_refreshEvery, (_) {
       if (_foreground && _busy == null) _load(quiet: true);
@@ -75,6 +80,7 @@ class _DealsScreenState extends State<DealsScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _live?.cancel();
     super.dispose();
   }
 
@@ -416,10 +422,12 @@ class DealsBannerState extends State<DealsBanner> {
   DealsData? _data;
   Timer? _timer;
   bool _loading = false;
+  StreamSubscription<String>? _live;
 
   @override
   void initState() {
     super.initState();
+    _live = LiveSignals.instance.events.listen((_) => reload());
     reload();
     _timer = Timer.periodic(_refreshEvery, (_) => reload());
   }
@@ -427,6 +435,7 @@ class DealsBannerState extends State<DealsBanner> {
   @override
   void dispose() {
     _timer?.cancel();
+    _live?.cancel();
     super.dispose();
   }
 

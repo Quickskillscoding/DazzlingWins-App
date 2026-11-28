@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/access_gate.dart';
 import '../../core/api.dart';
 import '../../core/app_state.dart';
+import '../../core/live.dart';
 import '../../core/notification_inbox.dart';
 import '../../core/notifications.dart';
 import '../../core/session.dart';
@@ -52,6 +53,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // New sign-ups: Date of Birth, then the one-time XP Rule / X Rule choice (same as the website).
       if (mounted) unawaited(LevelRuleFlow.ensure(context));
     });
+    // Live signals: approvals, wallet and offer changes show up instantly.
+    unawaited(LiveSignals.instance.start());
     unawaited(AppAccess.instance.check());
     _accessTimer = Timer.periodic(_accessEvery, (_) {
       if (_foreground) unawaited(AppAccess.instance.check());
@@ -62,13 +65,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _accessTimer?.cancel();
+    LiveSignals.instance.stop();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    if (state == AppLifecycleState.paused) LiveSignals.instance.stop();
     if (state == AppLifecycleState.resumed) {
+      unawaited(LiveSignals.instance.start());
       // Back in the app: a VPN turned on meanwhile signs the player out here.
       unawaited(AppAccess.instance.check());
       unawaited(AppState.instance.refreshWallet().catchError((_) {}));

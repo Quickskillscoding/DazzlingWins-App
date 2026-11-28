@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api.dart';
 import '../../core/app_state.dart';
+import '../../core/live.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart';
@@ -157,6 +158,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   String? _error;
   String? _notice;
   Timer? _poll;
+  StreamSubscription<String>? _live;
 
   // Create account
   _CreateStep _step = _CreateStep.choose;
@@ -191,12 +193,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _poll = Timer.periodic(_pollEvery, (_) {
       if (_foreground && _anythingPending) _load(quiet: true);
     });
+    // Approved / rejected on the desk: show it at once.
+    _live = LiveSignals.instance.events.listen((e) {
+      if (e != 'site-changed') _load(quiet: true);
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    _live?.cancel();
     _username.dispose();
     _password.dispose();
     super.dispose();
@@ -719,7 +726,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 child: Row(children: [
                   Text('Score on file', style: AppTheme.body(13, color: AppColors.muted)),
                   const Spacer(),
-                  Text(_scoreText(numOf(account['current_score']) + numOf(account['bonus_score'])), style: AppTheme.display(15, color: AppColors.gold)),
+                  Text(_scoreText(numOf(account['current_score']) + numOf(account['bonus_score']) + numOf(account['reward_score'])), style: AppTheme.display(15, color: AppColors.gold)),
                 ]),
               ),
               const SizedBox(height: 14),

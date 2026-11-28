@@ -19,7 +19,7 @@ class RedeemGame {
   factory RedeemGame.fromAccount(Map<String, dynamic> a) => RedeemGame(
         slug: strOf(a['game_slug']),
         title: strOf(a['game_title'], 'Game'),
-        score: numOf(a['current_score']) + numOf(a['bonus_score']),
+        score: numOf(a['current_score']) + numOf(a['bonus_score']) + numOf(a['reward_score']),
       );
 
   final String slug;

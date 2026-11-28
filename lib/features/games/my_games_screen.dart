@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/live.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../widgets/ui.dart';
@@ -76,11 +77,15 @@ class _MyGamesScreenState extends State<MyGamesScreen> with WidgetsBindingObserv
   bool _loading = false;
   bool _foreground = true;
   Timer? _timer;
+  StreamSubscription<String>? _live;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _live = LiveSignals.instance.events.listen((e) {
+      if (e != 'site-changed' && _resetting == null) _load(quiet: true);
+    });
     _load();
     _timer = Timer.periodic(_refreshEvery, (_) {
       if (_foreground && _resetting == null) _load(quiet: true);
@@ -91,6 +96,7 @@ class _MyGamesScreenState extends State<MyGamesScreen> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _live?.cancel();
     super.dispose();
   }
 

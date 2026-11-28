@@ -32,7 +32,12 @@ const String kBonusPlayShares = '10% at Level 0, 20% at Level 1, 25% at Level 2,
 
 /// The note under the wallet choice (the website's Buy Score wording). With [level], the
 /// player's own share is named first.
-({String title, String text}) walletNote(String wallet, {int? level}) => wallet == 'bonus'
+({String title, String text}) walletNote(String wallet, {int? level}) => wallet == 'reward'
+    ? (
+        title: 'Reward Wallet score:',
+        text: 'Your Dazzling Deals rewards. When you redeem a game played with it, the Reward Wallet cash share of your winnings goes to your Current Wallet.',
+      )
+    : wallet == 'bonus'
     ? (
         title: 'Bonus Wallet score:',
         text: level == null
@@ -41,7 +46,7 @@ const String kBonusPlayShares = '10% at Level 0, 20% at Level 1, 25% at Level 2,
       )
     : (title: 'Current Wallet score:', text: 'You can claim your winnings according to your XP level. Level up to claim more when you redeem.');
 
-String walletName(String wallet) => wallet == 'bonus' ? 'Bonus Wallet' : 'Current Wallet';
+String walletName(String wallet) => wallet == 'bonus' ? 'Bonus Wallet' : wallet == 'reward' ? 'Reward Wallet' : 'Current Wallet';
 
 String _whole(double v) => v.isFinite ? v.toStringAsFixed(0) : '0';
 
@@ -62,13 +67,17 @@ String? lastAddLine(Map<String, dynamic> info) {
   final add = info['lastAdd'];
   if (add is! Map) return null;
   final wallet = add['wallet'];
-  if (wallet != 'bonus' && wallet != 'current') return null;
-  final name = wallet == 'bonus' ? 'Bonus Wallet' : 'Current Wallet';
+  if (wallet != 'bonus' && wallet != 'current' && wallet != 'reward') return null;
+  final name = walletName(wallet as String);
   final amount = double.tryParse('${add['amount']}') ?? 0;
   return 'Last score added to this game from: $name${amount > 0 ? ' (\$${amount.toStringAsFixed(2)})' : ''}';
 }
 
 String _redeemRuleHint(Map<String, dynamic> info, double starterCap, int level) {
+  final last = info['lastAdd'];
+  if (last is Map && last['wallet'] == 'reward') {
+    return 'Your last score on this game was added from the Reward Wallet. When the redeem is approved, the Reward Wallet cash share goes to your Current Wallet; the rest is kept as the fee.';
+  }
   if (info['bonusPlay'] == true) {
     return 'Your last score on this game was added from the Bonus Wallet. You receive ${percentOf(bonusPlayRateForLevel(level))} '
         'of a redeem in your Current Wallet at Level $level; the rest goes to your XP.';
@@ -90,9 +99,10 @@ String transferHint(Map<String, dynamic> info) =>
 const String kNoTransferTarget = 'Create an account on another game first. Only games with a ready account appear here.';
 
 /// Why a score cannot be bought from [wallet] right now, or null when the balance covers it.
-String? balanceProblem({required String wallet, required double amount, required double currentWallet, required double bonusWallet}) {
-  final balance = wallet == 'bonus' ? bonusWallet : currentWallet;
+String? balanceProblem({required String wallet, required double amount, required double currentWallet, required double bonusWallet, double rewardWallet = 0}) {
+  final balance = wallet == 'bonus' ? bonusWallet : wallet == 'reward' ? rewardWallet : currentWallet;
   if (amount <= balance + 0.000001) return null;
+  if (wallet == 'reward') return 'Your Reward Wallet does not have enough balance for this score.';
   return wallet == 'bonus'
       ? 'Your Bonus Wallet does not have enough balance for this score.'
       : 'Your Current Wallet does not have enough balance. Deposit first, then try again.';

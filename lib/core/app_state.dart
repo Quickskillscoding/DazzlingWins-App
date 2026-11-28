@@ -56,6 +56,9 @@ class AppState extends ChangeNotifier {
 
   double currentWallet = 0;
   double bonusWallet = 0;
+
+  /// Reward Wallet: Dazzling Deals pay here; it can only add score to games.
+  double rewardWallet = 0;
   int? freeSpinsLeft;
   String? lastFreeSpinAt;
   String? freeSpinCycleEndsAt;
@@ -94,6 +97,7 @@ class AppState extends ChangeNotifier {
     final d = await ApiClient.instance.get('/api/wallet');
     currentWallet = numOf(d['currentWallet']);
     bonusWallet = numOf(d['bonusWallet']);
+    rewardWallet = numOf(d['rewardWallet']);
     freeSpinsLeft = d['freeSpinsLeft'] is num ? (d['freeSpinsLeft'] as num).toInt() : null;
     lastFreeSpinAt = d['lastFreeSpinAt'] as String?;
     freeSpinCycleEndsAt = d['freeSpinCycleEndsAt'] as String?;
@@ -106,6 +110,7 @@ class AppState extends ChangeNotifier {
   void applyWallet(Map<String, dynamic> d) {
     if (d['currentWallet'] is num) currentWallet = numOf(d['currentWallet']);
     if (d['bonusWallet'] is num) bonusWallet = numOf(d['bonusWallet']);
+    if (d['rewardWallet'] is num) rewardWallet = numOf(d['rewardWallet']);
     if (d.containsKey('freeSpinsLeft')) {
       freeSpinsLeft = d['freeSpinsLeft'] is num ? (d['freeSpinsLeft'] as num).toInt() : freeSpinsLeft;
     }
@@ -146,6 +151,7 @@ class AppState extends ChangeNotifier {
   void reset() {
     currentWallet = 0;
     bonusWallet = 0;
+    rewardWallet = 0;
     freeSpinsLeft = null;
     lastFreeSpinAt = null;
     freeSpinCycleEndsAt = null;

@@ -17,7 +17,7 @@ class WalletScreen extends StatefulWidget {
 }
 
 class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClientMixin {
-  static const _tabs = [('wallet', 'Wallet'), ('bonus', 'Bonus'), ('game', 'Game'), ('transfer', 'Transfer'), ('bets', 'Bets')];
+  static const _tabs = [('wallet', 'Wallet'), ('bonus', 'Bonus'), ('reward', 'Reward Wallet'), ('game', 'Game'), ('transfer', 'Transfer'), ('bets', 'Bets')];
   Map<String, List<Map<String, dynamic>>> _history = {};
   String _tab = 'wallet';
   bool _loading = true;
@@ -81,6 +81,8 @@ class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClie
                         const SizedBox(width: 12),
                         Expanded(child: _BalanceCard(label: 'Bonus Wallet', value: s.bonusWallet, color: AppColors.mint, icon: Icons.card_giftcard_rounded)),
                       ]),
+                      const SizedBox(height: 12),
+                      _BalanceCard(label: 'Reward Wallet', value: s.rewardWallet, color: AppColors.gold, icon: Icons.auto_awesome_rounded),
                       const SizedBox(height: 14),
                       Row(children: [
                         Expanded(child: PrimaryButton(label: 'Deposit', icon: Icons.south_west_rounded, gold: true, onPressed: () => _open(const DepositScreen()))),

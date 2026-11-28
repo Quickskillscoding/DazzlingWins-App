@@ -30,19 +30,24 @@ Future<bool> showRedeemSheet(BuildContext context, Map<String, dynamic> game, Ma
   return done == true;
 }
 
-/// Current Wallet / Bonus Wallet picker (score always comes from one of the two).
+/// Current / Bonus (and, for add score, Reward) Wallet picker.
 class WalletPicker extends StatelessWidget {
-  const WalletPicker({super.key, required this.value, required this.onChanged});
+  const WalletPicker({super.key, required this.value, required this.onChanged, this.includeReward = false});
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// Add score only: a new game account is funded from Current or Bonus.
+  final bool includeReward;
   @override
   Widget build(BuildContext context) {
     final s = AppState.instance;
+    final wallets = [('current', 'Current Wallet'), ('bonus', 'Bonus Wallet'), if (includeReward) ('reward', 'Reward Wallet')];
+    double balance(String w) => w == 'current' ? s.currentWallet : w == 'reward' ? s.rewardWallet : s.bonusWallet;
     return Row(children: [
-      for (final w in const [('current', 'Current Wallet'), ('bonus', 'Bonus Wallet')])
+      for (final w in wallets)
         Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: w.$1 == 'current' ? 8 : 0),
+            padding: EdgeInsets.only(right: w == wallets.last ? 0 : 8),
             child: Panel(
               onTap: () => onChanged(w.$1),
               padding: const EdgeInsets.all(12),
@@ -51,7 +56,7 @@ class WalletPicker extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(w.$2, style: AppTheme.body(12, weight: FontWeight.w700, color: AppColors.muted)),
                 const SizedBox(height: 4),
-                Text(money(w.$1 == 'current' ? s.currentWallet : s.bonusWallet), style: AppTheme.display(15, color: value == w.$1 ? AppColors.gold : AppColors.text)),
+                Text(money(balance(w.$1)), style: AppTheme.display(15, color: value == w.$1 ? AppColors.gold : AppColors.text)),
               ]),
             ),
           ),
@@ -402,6 +407,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       builder: (ctx) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: _ScoreForm(
+          allowReward: true,
           title: 'Buy Score',
           submitLabel: 'Buy Score',
           onCancel: () => Navigator.of(ctx).pop(false),
@@ -767,8 +773,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 // ───────────────────────────────────────────────────────────────────────────
 
 class _ScoreForm extends StatefulWidget {
-  const _ScoreForm({required this.title, required this.submitLabel, required this.onSubmit, required this.onCancel, this.intro, this.cancelLabel = 'Cancel'});
+  const _ScoreForm({required this.title, required this.submitLabel, required this.onSubmit, required this.onCancel, this.intro, this.cancelLabel = 'Cancel', this.allowReward = false});
   final String title;
+  final bool allowReward;
   final String? intro;
   final String submitLabel;
   final String cancelLabel;
@@ -811,7 +818,7 @@ class _ScoreFormState extends State<_ScoreForm> {
       return;
     }
     final s = AppState.instance;
-    final problem = balanceProblem(wallet: _wallet, amount: amount, currentWallet: s.currentWallet, bonusWallet: s.bonusWallet);
+    final problem = balanceProblem(wallet: _wallet, amount: amount, currentWallet: s.currentWallet, bonusWallet: s.bonusWallet, rewardWallet: s.rewardWallet);
     if (problem != null) {
       setState(() {
         _error = problem;
@@ -851,6 +858,7 @@ class _ScoreFormState extends State<_ScoreForm> {
         _fieldLabel('Select Wallet'),
         const SizedBox(height: 8),
         WalletPicker(
+          includeReward: widget.allowReward,
           value: _wallet,
           onChanged: (w) => setState(() {
             _wallet = w;

@@ -26,10 +26,49 @@ class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClie
   @override
   bool get wantKeepAlive => true;
 
+  /// Balances the history was last loaded for. The screen is kept alive between tabs, so a
+  /// claim, deposit or add score elsewhere would otherwise leave the history out of date.
+  String _balances = '';
+  bool _reloading = false;
+
+  String _balanceKey() {
+    final s = AppState.instance;
+    return '${s.currentWallet}|${s.bonusWallet}|${s.rewardWallet}';
+  }
+
   @override
   void initState() {
     super.initState();
+    _balances = _balanceKey();
+    AppState.instance.addListener(_onWalletChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    AppState.instance.removeListener(_onWalletChanged);
+    super.dispose();
+  }
+
+  void _onWalletChanged() {
+    final key = _balanceKey();
+    if (key == _balances) return;
+    _balances = key;
+    _reloadHistory();
+  }
+
+  /// History only (no wallet refresh, so it cannot loop back into the listener).
+  Future<void> _reloadHistory() async {
+    if (_reloading) return;
+    _reloading = true;
+    try {
+      final d = await ApiClient.instance.get('/api/wallet/history');
+      if (mounted) setState(() => _history = {for (final t in _tabs) t.$1: listOf(d[t.$1])});
+    } catch (_) {
+      // Keep the last history; pull-to-refresh still works.
+    } finally {
+      _reloading = false;
+    }
   }
 
   Future<void> _load() async {
@@ -41,6 +80,7 @@ class _WalletScreenState extends State<WalletScreen> with AutomaticKeepAliveClie
       ]);
       final d = results[0];
       if (!mounted) return;
+      _balances = _balanceKey();
       setState(() => _history = {for (final t in _tabs) t.$1: listOf(d[t.$1])});
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);

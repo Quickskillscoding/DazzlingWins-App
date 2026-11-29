@@ -17,6 +17,8 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   google_fonts: ^6.2.1
   cached_network_image: ^3.4.1
+  # Pre-downloads game card pictures into the same cache cached_network_image reads.
+  flutter_cache_manager: ^3.4.1
   image_picker: ^1.1.2
   webview_flutter: ^4.10.0
   package_info_plus: ^8.1.2

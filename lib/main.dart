@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,6 +12,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/auth/google_auth.dart';
+import 'features/games/games_repo.dart';
 import 'features/shell/home_shell.dart';
 import 'features/splash/splash_screen.dart';
 import 'widgets/access_gate_ui.dart';
@@ -104,9 +107,15 @@ class DazzlingWinsApp extends StatelessWidget {
         onReady: (context) async {
           await Session.instance.load();
           final next = Session.instance.isSignedIn ? const HomeShell() : const AuthScreen();
+          // Game list and pictures start loading now, so the cards are ready on the home screen.
+          unawaited(GamesRepo.instance.load().then(warmGameCards).catchError((Object _) {}));
           if (Session.instance.isSignedIn) {
-            // Warm the cache while the splash is still on screen.
-            await AppState.instance.refreshAll().timeout(const Duration(seconds: 6), onTimeout: () {});
+            // With last session's data on the phone the app opens at once and refreshes in the
+            // background; only a first run waits (briefly) for the network.
+            final refresh = AppState.instance.refreshAll();
+            if (!await AppState.instance.loadFromDisk()) {
+              await refresh.timeout(const Duration(seconds: 6), onTimeout: () {});
+            }
           }
           return next;
         },

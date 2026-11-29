@@ -1,7 +1,10 @@
+import 'dart:async';
+
 
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'disk_cache.dart';
 
 class XpLevel {
   XpLevel({
@@ -93,8 +96,29 @@ class AppState extends ChangeNotifier {
     return XpProgress(current, next, ratio, remaining);
   }
 
+  /// Restores the last wallet, profile and levels saved on the phone. True when a wallet was
+  /// found, so the app can open at once and refresh in the background.
+  Future<bool> loadFromDisk() async {
+    final results = await Future.wait([DiskCache.read('wallet'), DiskCache.read('profile'), DiskCache.read('levels')]);
+    final w = results[0], p = results[1], l = results[2];
+    if (w != null && !walletLoaded) _setWallet(w);
+    if (p != null && !profileLoaded) {
+      profile = p;
+      profileLoaded = true;
+    }
+    if (l != null) _setLevels(l);
+    notifyListeners();
+    return w != null;
+  }
+
   Future<void> refreshWallet() async {
     final d = await ApiClient.instance.get('/api/wallet');
+    _setWallet(d);
+    notifyListeners();
+    unawaited(DiskCache.write('wallet', d));
+  }
+
+  void _setWallet(Map<String, dynamic> d) {
     currentWallet = numOf(d['currentWallet']);
     bonusWallet = numOf(d['bonusWallet']);
     rewardWallet = numOf(d['rewardWallet']);
@@ -104,7 +128,6 @@ class AppState extends ChangeNotifier {
     freeSpinUnlockedByDeposit = d['freeSpinUnlockedByDeposit'] == true;
     lastPaidSpinAt = d['lastPaidSpinAt'] as String?;
     walletLoaded = true;
-    notifyListeners();
   }
 
   void applyWallet(Map<String, dynamic> d) {
@@ -124,19 +147,26 @@ class AppState extends ChangeNotifier {
     profile = await ApiClient.instance.get('/api/profile');
     profileLoaded = true;
     notifyListeners();
+    unawaited(DiskCache.write('profile', profile));
   }
 
   Future<void> refreshLevels() async {
     try {
       final d = await ApiClient.instance.get('/api/xp-levels', auth: false);
-      final list = listOf(d['levels']).map(XpLevel.fromJson).toList();
-      if (list.length >= 2) {
-        levels = list;
+      if (_setLevels(d)) {
         notifyListeners();
+        unawaited(DiskCache.write('levels', d));
       }
     } catch (_) {
       // keep the built-in table
     }
+  }
+
+  bool _setLevels(Map<String, dynamic> d) {
+    final list = listOf(d['levels']).map(XpLevel.fromJson).toList();
+    if (list.length < 2) return false;
+    levels = list;
+    return true;
   }
 
   /// Loads everything the home screen needs; errors per part never block the others.
@@ -161,5 +191,6 @@ class AppState extends ChangeNotifier {
     profile = {};
     profileLoaded = false;
     notifyListeners();
+    unawaited(DiskCache.clearPlayer());
   }
 }

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import '../../core/api.dart';
+import '../../core/disk_cache.dart';
 
 /// Field definition from the website's payment catalog (/api/app/catalog).
 class PayField {
@@ -45,8 +48,23 @@ class PaymentCatalog {
 
   static Future<Map<String, CatalogEntry>> load() async {
     if (_cache != null) return _cache!;
+    // The last catalog on the phone opens the deposit screen at once; refresh in the background.
+    final saved = await DiskCache.read('catalog');
+    if (saved != null) {
+      _cache = _parse(saved);
+      unawaited(_fetch().catchError((Object _) => _cache!));
+      return _cache!;
+    }
+    return _fetch();
+  }
+
+  static Map<String, CatalogEntry> _parse(Map<String, dynamic> d) =>
+      {for (final e in listOf(d['methods']).map(CatalogEntry.fromJson)) e.slug: e};
+
+  static Future<Map<String, CatalogEntry>> _fetch() async {
     final d = await ApiClient.instance.get('/api/app/catalog', auth: false);
-    _cache = {for (final e in listOf(d['methods']).map(CatalogEntry.fromJson)) e.slug: e};
+    _cache = _parse(d);
+    unawaited(DiskCache.write('catalog', d));
     return _cache!;
   }
 }

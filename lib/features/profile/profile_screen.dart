@@ -10,6 +10,7 @@ import '../../core/config.dart';
 import '../../core/format.dart';
 import '../../core/notification_inbox.dart';
 import '../../core/notifications.dart';
+import '../../core/push.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/updater.dart';
@@ -77,6 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     if (ok != true) return;
     // Record the logout on the server (Player History), then forget the tokens on this device.
     await ApiClient.instance.post('/api/auth/activity', {'type': 'logout'}).catchError((_) => <String, dynamic>{});
+    await AppPush.signOut();
     await AppNotifications.clearOnSignOut();
     await Session.instance.clear();
     AppState.instance.reset();

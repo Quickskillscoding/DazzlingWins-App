@@ -8,6 +8,7 @@ import 'core/api.dart';
 import 'core/access_gate.dart';
 import 'core/app_state.dart';
 import 'core/notification_inbox.dart';
+import 'core/push.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screen.dart';
@@ -41,6 +42,8 @@ Future<void> main() async {
   ApiClient.instance.onSignedOut = () {
     AppState.instance.reset();
     NotificationInbox.instance.reset();
+    // The session is already gone: drop this phone's push token so no more pushes arrive.
+    unawaited(AppPush.signOut());
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const AuthScreen()),
       (_) => false,

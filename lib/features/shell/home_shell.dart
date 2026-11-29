@@ -9,6 +9,7 @@ import '../../core/app_state.dart';
 import '../../core/live.dart';
 import '../../core/notification_inbox.dart';
 import '../../core/notifications.dart';
+import '../../core/push.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/updater.dart';
@@ -47,6 +48,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await AppNotifications.init();
       await AppNotifications.requestPermission();
+      // Instant push (Firebase), after the permission prompt.
+      unawaited(AppPush.start());
       unawaited(AppNotifications.checkCampaigns().catchError((_) => 0));
       unawaited(NotificationInbox.instance.refresh());
       if (mounted) unawaited(Updater.check(context));
@@ -86,6 +89,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// Sign out from the "Complete your sign up" screen.
   Future<void> _signOut() async {
     await ApiClient.instance.post('/api/auth/activity', {'type': 'logout'}).catchError((_) => <String, dynamic>{});
+    await AppPush.signOut();
     await AppNotifications.clearOnSignOut();
     await Session.instance.clear();
     AppState.instance.reset();

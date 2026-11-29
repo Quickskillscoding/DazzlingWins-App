@@ -19,6 +19,9 @@ dependencies:
   cached_network_image: ^3.4.1
   # Pre-downloads game card pictures into the same cache cached_network_image reads.
   flutter_cache_manager: ^3.4.1
+  # Instant push notifications (Firebase Cloud Messaging), see lib/core/push.dart.
+  firebase_core: ^3.8.1
+  firebase_messaging: ^15.1.6
   image_picker: ^1.1.2
   webview_flutter: ^4.10.0
   package_info_plus: ^8.1.2

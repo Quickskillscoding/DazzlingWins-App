@@ -26,3 +26,6 @@ dist/
 *.p12
 key.properties
 *.env
+
+# Firebase client config: values are compiled into lib/core/firebase_options.dart
+google-services.json

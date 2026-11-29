@@ -21,14 +21,31 @@ class AppNotifications {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
 
+  /// Tap on a notification this app showed itself (payload = site path, e.g. "/?chat=help").
+  static void Function(String? payload)? onTap;
+
+  /// The shared plugin, initialised once (also used by lib/core/push.dart for pushes that arrive
+  /// while the app is open).
+  static Future<FlutterLocalNotificationsPlugin> plugin() async {
+    await _initPlugin();
+    return _plugin;
+  }
+
   static Future<void> _initPlugin() async {
     if (_initialized) return;
-    await _plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('ic_stat_dw'),
-      iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
-    ));
+    await _plugin.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_dw'),
+        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+      ),
+      onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
+    );
     _initialized = true;
   }
+
+  /// While Firebase push reaches this phone, the server already delivers every one of these
+  /// notifications instantly, so the 15-minute check only moves its cursor (no duplicates).
+  static const pushActiveKey = 'dw_fcm_active';
 
   /// Call once at startup (main isolate).
   static Future<void> init() async {
@@ -67,10 +84,16 @@ class AppNotifications {
     final cursor = prefs.getString(_cursorKey);
     final data = await ApiClient.instance.get('/api/app/notifications', query: {if (cursor != null) 'since': cursor});
     final items = listOf(data['notifications']);
+    final pushActive = prefs.getBool(pushActiveKey) == true;
     var shown = 0;
     String? newest = cursor;
     for (final n in items) {
       final id = strOf(n['id']);
+      if (pushActive) {
+        final at = strOf(n['at']);
+        if (at.isNotEmpty) newest = at;
+        continue;
+      }
       await _plugin.show(
         id.hashCode & 0x7fffffff,
         strOf(n['title'], 'New offer for you'),

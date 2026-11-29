@@ -174,20 +174,35 @@ class _BalanceHero extends StatelessWidget {
               )
             : const Skeleton(height: 44, width: 180),
         const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [
-            const Icon(Icons.card_giftcard_rounded, color: AppColors.mint, size: 20),
-            const SizedBox(width: 10),
-            Text('Bonus Wallet', style: AppTheme.body(13, color: AppColors.muted)),
-            const Spacer(),
-            Text(money(state.bonusWallet), style: AppTheme.display(16, color: AppColors.mint)),
-          ]),
-        ),
+        _WalletLine(icon: Icons.card_giftcard_rounded, label: 'Bonus Wallet', amount: state.bonusWallet, color: AppColors.mint),
+        const SizedBox(height: 8),
+        // Dazzling Deals pay here; it adds score to games (the desk-set cash share of wins is paid).
+        _WalletLine(icon: Icons.auto_awesome_rounded, label: 'Reward Wallet', amount: state.rewardWallet, color: AppColors.gold),
       ]),
     );
   }
+}
+
+/// One secondary wallet under the Current Wallet total.
+class _WalletLine extends StatelessWidget {
+  const _WalletLine({required this.icon, required this.label, required this.amount, required this.color});
+  final IconData icon;
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 10),
+          Text(label, style: AppTheme.body(13, color: AppColors.muted)),
+          const Spacer(),
+          Text(money(amount), style: AppTheme.display(16, color: color)),
+        ]),
+      );
 }
 
 class _QuickAction extends StatelessWidget {

@@ -669,7 +669,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
               ]),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
             child: _recording ? _recordingRow() : _inputRow(),
           ),
           if (_showEmoji && !_recording) EmojiPanel(onPick: _insertEmoji, onBackspace: _emojiBackspace),
@@ -724,23 +724,23 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
           textCapitalization: TextCapitalization.sentences,
           keyboardType: TextInputType.multiline,
           textInputAction: TextInputAction.newline,
-          style: AppTheme.body(14.5),
+          style: AppTheme.body(14.5, height: 1.25),
           decoration: InputDecoration(
             hintText: 'Type your message…',
             counterText: '',
             isDense: true,
             filled: true,
             fillColor: AppColors.surface2,
-            contentPadding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+            contentPadding: const EdgeInsets.fromLTRB(14, 9, 4, 9),
             border: border(AppColors.stroke),
             enabledBorder: border(AppColors.stroke),
             focusedBorder: border(AppColors.primary),
-            suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+            suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 38),
             suffixIcon: IconButton(
               tooltip: _showEmoji ? 'Keyboard' : 'Emoji',
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
-              icon: Icon(_showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined, color: AppColors.muted, size: 22),
+              icon: Icon(_showEmoji ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined, color: AppColors.muted, size: 21),
               onPressed: _toggleEmoji,
             ),
           ),
@@ -774,7 +774,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
       ),
       Expanded(
         child: Container(
-          height: 46,
+          height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: AppColors.surface2,
@@ -817,8 +817,8 @@ class _ToolButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 38, height: 46),
-      icon: Icon(icon, color: AppColors.gold, size: 23),
+      constraints: const BoxConstraints.tightFor(width: 36, height: 38),
+      icon: Icon(icon, color: AppColors.gold, size: 22),
       onPressed: onTap,
     );
   }
@@ -836,8 +836,8 @@ class _SendButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Container(
-        width: 46,
-        height: 46,
+        width: 38,
+        height: 38,
         decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
         child: Material(
           color: Colors.transparent,
@@ -847,7 +847,7 @@ class _SendButton extends StatelessWidget {
             onTap: onTap,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
-              child: Icon(icon, key: ValueKey(icon.codePoint), color: Colors.black, size: 21),
+              child: Icon(icon, key: ValueKey(icon.codePoint), color: Colors.black, size: 18),
             ),
           ),
         ),

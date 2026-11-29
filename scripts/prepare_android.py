@@ -32,7 +32,7 @@ KOTLIN_VERSION = "1.9.24"
 MIN_SDK = 23
 # Current AndroidX libraries (pulled in by the audio plugins) need to be compiled against API 35.
 COMPILE_SDK = 35
-BG = "#FF07060E"
+BG = "#FF000000"  # pure black: matches the animated title splash (lib/features/splash)
 
 
 def fail(msg: str) -> None:
@@ -226,6 +226,31 @@ def write_resources() -> None:
         d = res / folder
         if d.exists():
             (d / "launch_background.xml").write_text(launch, encoding="utf-8")
+    # Android 12+ draws its own splash with the app icon. The splash is title-only, so the
+    # system one is plain black with a transparent icon, then the Flutter splash takes over.
+    (drawable / "dw_splash_blank.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+        '    <solid android:color="@android:color/transparent" />\n'
+        "</shape>\n",
+        encoding="utf-8",
+    )
+    v31_items = (
+        '        <item name="android:windowBackground">@drawable/launch_background</item>\n'
+        '        <item name="android:windowSplashScreenBackground">@color/dw_bg</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/dw_splash_blank</item>\n'
+    )
+    v31 = (
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        '    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">\n' + v31_items + "    </style>\n"
+        '    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">\n'
+        '        <item name="android:windowBackground">@color/dw_bg</item>\n'
+        "    </style>\n</resources>\n"
+    )
+    for folder in ("values-v31", "values-night-v31"):
+        d = res / folder
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "styles.xml").write_text(v31, encoding="utf-8")
     # Keep notification icon from being stripped by resource shrinking.
     raw = res / "raw"
     raw.mkdir(parents=True, exist_ok=True)

@@ -148,3 +148,34 @@ List<String> promoCodesIn(String body) {
   }
   return out;
 }
+
+/// Messages per request: the newest page when the chat opens or refreshes, then one page per
+/// "load older" as the player scrolls up. A request never grows with the length of the chat.
+const int kChatPageLimit = 100;
+
+/// Oldest first, same order as the server (time, then id).
+int compareChatMessages(ChatMessage a, ChatMessage b) {
+  final ta = a.createdAt, tb = b.createdAt;
+  if (ta != null && tb != null) {
+    final byTime = ta.compareTo(tb);
+    if (byTime != 0) return byTime;
+  }
+  return a.id.compareTo(b.id);
+}
+
+/// Applies a refresh of the NEWEST page. When older history exists ([hasMore]), the messages the
+/// player already loaded by scrolling up (older than the page's first message) are kept.
+List<ChatMessage> mergeNewestPage(List<ChatMessage> local, List<ChatMessage> page, bool hasMore) {
+  if (!hasMore || page.isEmpty) return page;
+  final start = page.first;
+  final pageIds = {for (final m in page) m.id};
+  final older = local.where((m) => !pageIds.contains(m.id) && compareChatMessages(m, start) < 0);
+  return [...older, ...page];
+}
+
+/// Adds an older page in front of what is shown, without duplicates.
+List<ChatMessage> prependOlderPage(List<ChatMessage> local, List<ChatMessage> older) {
+  final known = {for (final m in local) m.id};
+  final merged = [...older.where((m) => !known.contains(m.id)), ...local]..sort(compareChatMessages);
+  return merged;
+}

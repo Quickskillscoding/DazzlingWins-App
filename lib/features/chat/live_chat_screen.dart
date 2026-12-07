@@ -56,6 +56,9 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
   bool _needSignedUrls = true;
   bool _loading = true;
   bool _loadInFlight = false;
+  /// Older messages are still on the server; scrolling to the top loads them a page at a time.
+  bool _hasOlder = false;
+  bool _loadingOlder = false;
   bool _foreground = true;
   String? _error;
   Timer? _poll;
@@ -85,6 +88,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _focus.addListener(_onFocus);
+    _scroll.addListener(_onScroll);
     unawaited(_loadHidden());
     _load();
     _poll = Timer.periodic(_pollEvery, (_) {
@@ -142,10 +146,15 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
       final data = await ApiClient.instance.get(
         '/api/chat/messages',
         // Fresh attachment links only when one is missing or about to expire: the usual refresh is light.
-        query: {'section': kLiveChatSection, if (!signed) 'signUrls': '0'},
+        query: {'section': kLiveChatSection, 'limit': '$kChatPageLimit', if (!signed) 'signUrls': '0'},
       );
       if (!mounted) return;
-      _apply(listOf(data['messages']).map(ChatMessage.fromJson).where((m) => m.id.isNotEmpty).toList(), signed);
+      final page = listOf(data['messages']).map(ChatMessage.fromJson).where((m) => m.id.isNotEmpty).toList();
+      final hasMore = data['hasMore'] == true;
+      // Already scrolled further back than this page? Then what is left is known from that load.
+      final keptOlder = hasMore && page.isNotEmpty && _messages.isNotEmpty && compareChatMessages(_messages.first, page.first) < 0;
+      if (!keptOlder) _hasOlder = hasMore;
+      _apply(mergeNewestPage(_messages, page, hasMore), signed);
     } on ApiException catch (e) {
       if (mounted && !quiet && _messages.isEmpty) setState(() => _error = e.message);
     } catch (_) {
@@ -188,6 +197,38 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
       // The message being answered was deleted meanwhile.
       if (reply != null && !list.any((m) => m.id == reply.id)) _replyTo = null;
     });
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients || !_hasOlder || _loadingOlder) return;
+    // The list is reversed: the far end (maxScrollExtent) is the oldest message.
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) unawaited(_loadOlder());
+  }
+
+  /// Loads the page just before the oldest message shown.
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasOlder || _messages.isEmpty) return;
+    setState(() => _loadingOlder = true);
+    try {
+      final data = await ApiClient.instance.get(
+        '/api/chat/messages',
+        query: {'section': kLiveChatSection, 'limit': '$kChatPageLimit', 'before': _messages.first.id},
+      );
+      if (!mounted) return;
+      final older = listOf(data['messages']).map(ChatMessage.fromJson).where((m) => m.id.isNotEmpty).toList();
+      _hasOlder = data['hasMore'] == true;
+      final now = DateTime.now();
+      for (final m in older) {
+        if (m.attachmentPath.isNotEmpty && m.attachmentUrl.isNotEmpty) _urls[m.attachmentPath] = _SignedUrl(m.attachmentUrl, now);
+      }
+      final merged = prependOlderPage(_messages, older);
+      _signature = merged.map((m) => '${m.id}:${m.attachmentUrl.isEmpty ? 0 : 1}').join(',');
+      setState(() => _messages = merged);
+    } catch (_) {
+      if (mounted) toast(context, 'Could not load earlier messages.', error: true);
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
+    }
   }
 
   void _toBottom() {
@@ -606,8 +647,19 @@ class _LiveChatScreenState extends State<LiveChatScreen> with WidgetsBindingObse
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      itemCount: all.length,
+      // One extra row at the far (top) end while older history remains.
+      itemCount: all.length + (_hasOlder ? 1 : 0),
       itemBuilder: (context, i) {
+        if (i == all.length) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: _loadingOlder
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                  : TextButton(onPressed: _loadOlder, child: const Text('Load earlier messages')),
+            ),
+          );
+        }
         final index = all.length - 1 - i;
         final m = all[index];
         final older = index > 0 ? all[index - 1] : null;
